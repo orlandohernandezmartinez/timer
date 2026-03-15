@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Timer 20 Min</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000000;
+      --fg: #ffffff;
+      --accent: #7cff7c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .screen {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 2vh;
+      background:
+        radial-gradient(circle at center, rgba(255,255,255,0.05), transparent 45%),
+        #000;
+    }
+
+    .label {
+      font-size: clamp(20px, 2vw, 36px);
+      font-weight: 500;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      opacity: 0.75;
+      text-align: center;
+      padding-left: 0.35em;
+    }
+
+    .timer {
+      font-size: clamp(140px, 18vw, 340px);
+      font-weight: 700;
+      line-height: 0.9;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      user-select: none;
+    }
+
+    .controls {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 12px;
+      opacity: 0.18;
+      transition: opacity 0.2s ease;
+    }
+
+    .controls:hover {
+      opacity: 1;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(255,255,255,0.06);
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 14px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+
+    button:hover {
+      border-color: rgba(255,255,255,0.45);
+      background: rgba(255,255,255,0.1);
+    }
+
+    .finished {
+      color: var(--accent);
+      text-shadow: 0 0 24px rgba(124, 255, 124, 0.25);
+    }
+
+    .hint {
+      position: fixed;
+      top: 18px;
+      right: 22px;
+      font-size: 12px;
+      opacity: 0.35;
+      letter-spacing: 0.08em;
+    }
+
+    @media (max-width: 1080px) {
+      .timer {
+        font-size: clamp(110px, 16vw, 240px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="screen">
+    <div class="label">Countdown</div>
+    <div id="timer" class="timer">20:00</div>
+  </div>
+
+  <div class="hint">F = fullscreen</div>
+
+  <div class="controls">
+    <button id="startPauseBtn">Pausar</button>
+    <button id="resetBtn">Reiniciar</button>
+    <button id="fullscreenBtn">Fullscreen</button>
+  </div>
+
+  <script>
+    const TOTAL_SECONDS = 20 * 60;
+    let remainingSeconds = TOTAL_SECONDS;
+    let interval = null;
+    let isRunning = true;
+
+    const timerEl = document.getElementById('timer');
+    const startPauseBtn = document.getElementById('startPauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+    function formatTime(totalSeconds) {
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    }
+
+    function render() {
+      timerEl.textContent = formatTime(remainingSeconds);
+      if (remainingSeconds === 0) {
+        timerEl.classList.add('finished');
+      } else {
+        timerEl.classList.remove('finished');
+      }
+    }
+
+    function stopTimer() {
+      clearInterval(interval);
+      interval = null;
+      isRunning = false;
+      startPauseBtn.textContent = 'Continuar';
+    }
+
+    function startTimer() {
+      if (interval) return;
+      isRunning = true;
+      startPauseBtn.textContent = 'Pausar';
+      interval = setInterval(() => {
+        if (remainingSeconds > 0) {
+          remainingSeconds -= 1;
+          render();
+        } else {
+          clearInterval(interval);
+          interval = null;
+          isRunning = false;
+          startPauseBtn.textContent = 'Finalizado';
+        }
+      }, 1000);
+    }
+
+    function resetTimer() {
+      remainingSeconds = TOTAL_SECONDS;
+      render();
+      clearInterval(interval);
+      interval = null;
+      startTimer();
+    }
+
+    async function goFullscreen() {
+      const el = document.documentElement;
+      if (!document.fullscreenElement) {
+        await el.requestFullscreen?.();
+      } else {
+        await document.exitFullscreen?.();
+      }
+    }
+
+    startPauseBtn.addEventListener('click', () => {
+      if (remainingSeconds === 0) {
+        resetTimer();
+        return;
+      }
+      if (isRunning) {
+        stopTimer();
+      } else {
+        startTimer();
+      }
+    });
+
+    resetBtn.addEventListener('click', resetTimer);
+    fullscreenBtn.addEventListener('click', goFullscreen);
+
+    document.addEventListener('keydown', (event) => {
+      const key = event.key.toLowerCase();
+
+      if (key === ' ') {
+        event.preventDefault();
+        startPauseBtn.click();
+      }
+
+      if (key === 'r') {
+        resetTimer();
+      }
+
+      if (key === 'f') {
+        goFullscreen();
+      }
+    });
+
+    render();
+    startTimer();
+  </script>
+</body>
+</html>
